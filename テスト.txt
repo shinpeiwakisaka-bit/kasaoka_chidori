@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>バスケ シュートチェッカー</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #333; font-size: 24px; }
+        .controls {
+            margin-bottom: 15px;
+        }
+        .btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-fail { background-color: #dc3545; color: white; }
+        .btn-active { outline: 3px solid #000; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        
+        /* バスケットコートの簡易再現 */
+        #court {
+            width: 340px;
+            height: 300px;
+            background-color: #e9967a; /* コートっぽい色 */
+            border: 3px solid #333;
+            border-bottom: none;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        /* ゴール・バックボード */
+        .hoop {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ff4500;
+            border-radius: 50%;
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        /* 3Pライン (簡易版) */
+        .three-line {
+            width: 260px;
+            height: 260px;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        /* プロットされる点 */
+        .pointer {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border: 2px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .made { background-color: #28a745; } /* 成功は緑 */
+        .missed { background-color: #dc3545; } /* 失敗は赤 */
+
+        /* スタッツ表示 */
+        .stats-container {
+            max-width: 340px;
+            margin: 20px auto;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .main-stat {
+            font-size: 28px;
+            font-weight: bold;
+            color: #222;
+            margin-bottom: 10px;
+        }
+        .clear-btn {
+            background-color: #6c757d;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🏀 シュート率トラッカー</h1>
+
+    <div class="controls">
+        <button id="btnMade" class="btn btn-success btn-active" onclick="setMode(true)">〇 成功</button>
+        <button id="btnMiss" class="btn btn-fail" onclick="setMode(false)">× 失敗</button>
+    </div>
+
+    <div id="court" onclick="recordShoot(event)">
+        <div class="three-line"></div>
+        <div class="hoop"></div>
+    </div>
+
+    <div class="stats-container">
+        <div class="main-stat">全体: <span id="totalRate">0</span>%</div>
+        <div id="totalCount">成功: 0 / 試投: 0</div>
+        <button class="clear-btn" onclick="clearData()">データをリセット</button>
+    </div>
+
+    <script>
+        let isMadeMode = true; // true = 成功入力、false = 失敗入力
+        let totalMade = 0;
+        let totalAttempts = 0;
+
+        function setMode(mode) {
+            isMadeMode = mode;
+            document.getElementById('btnMade').classList.toggle('btn-active', mode);
+            document.getElementById('btnMiss').classList.toggle('btn-active', !mode);
+        }
+
+        function recordShoot(event) {
+            const court = document.getElementById('court');
+            const rect = court.getBoundingClientRect();
+            
+            // タップされた座標を計算
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+
+            // データを更新
+            totalAttempts++;
+            if (isMadeMode) {
+                totalMade++;
+            }
+
+            // コート上に点をプロット
+            const pointer = document.createElement('div');
+            pointer.classList.add('pointer');
+            pointer.classList.add(isMadeMode ? 'made' : 'missed');
+            pointer.style.left = `${x}px`;
+            pointer.style.top = `${y}px`;
+            court.appendChild(pointer);
+
+            // 集計の再計算
+            updateStats();
+        }
+
+        function updateStats() {
+            const rate = totalAttempts === 0 ? 0 : Math.round((totalMade / totalAttempts) * 100);
+            document.getElementById('totalRate').innerText = rate;
+            document.getElementById('totalCount').innerText = `成功: ${totalMade} / 試投: ${totalAttempts}`;
+        }
+
+        function clearData() {
+            if (confirm('データをリセットしますか？')) {
+                totalMade = 0;
+                totalAttempts = 0;
+                updateStats();
+                // プロットされた点を消去（コートの線とゴールは残す）
+                const pointers = document.querySelectorAll('.pointer');
+                pointers.forEach(p => p.remove());
+            }
+        }
+    </script>
+</body>
+</html>
